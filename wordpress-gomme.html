@@ -1,0 +1,18 @@
+<!-- WordPress: sayfaya bir "Özel HTML" bloğu ekleyip bu kodun tamamını yapıştırın -->
+<iframe id="portfoy-app"
+        src="https://kasisar.github.io/portfoy-matematigi/"
+        title="Portföy Matematiği: Markowitz–Merton hesaplayıcı"
+        style="width:100%;height:1900px;border:0;display:block"
+        loading="lazy"></iframe>
+<script>
+  // Sayfanın yüksekliğini içeriğe göre otomatik ayarlar (kaydırma çubuğu çıkmaz)
+  window.addEventListener("message", function (e) {
+    if (e.origin === "https://kasisar.github.io" && e.data && e.data.portfoyYukseklik) {
+      document.getElementById("portfoy-app").style.height = (e.data.portfoyYukseklik + 20) + "px";
+    }
+  });
+</script>
+<p style="font-size:13px;text-align:center">
+  Tam ekran açmak için: <a href="https://kasisar.github.io/portfoy-matematigi/" target="_blank" rel="noopener">kasisar.github.io/portfoy-matematigi</a>
+  · Kaynak kod: <a href="https://github.com/kasisar/portfoy-matematigi" target="_blank" rel="noopener">GitHub</a>
+</p>
