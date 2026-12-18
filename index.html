@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portföy Matematiği · Markowitz–Merton</title>
+<meta name="description" content="Markowitz ve Merton formülleriyle Borsa İstanbul, emtia, döviz ve kripto için etkin portföy hesaplayıcı.">
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<script src="portfoy.js"></script>
+<style>
+  :root{--lac:#0f2a4f;--lac2:#1f4e8c;--altin:#e3a21a;--zemin:#f4f6fa;--kart:#fff;--yazi:#1b2433;--soluk:#5d6b80;--cizgi:#dfe4ec;--yesil:#1d8a4e;--kirmizi:#c0392b}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--yazi);background:var(--zemin)}
+  header{background:linear-gradient(120deg,var(--lac),var(--lac2));color:#fff;padding:22px 20px 18px}
+  header h1{margin:0;font-size:clamp(20px,3.2vw,30px)}
+  header h1 span{color:var(--altin)}
+  header p{margin:4px 0 0;opacity:.85;font-size:14px}
+  .rozet{display:inline-block;margin-top:10px;padding:3px 10px;border-radius:99px;font-size:12.5px;background:rgba(255,255,255,.15)}
+  .rozet.uyari{background:var(--altin);color:#222;font-weight:600}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  .kart{background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;padding:16px;margin-bottom:16px}
+  .ayar{display:grid;grid-template-columns:2fr 1fr;gap:18px}
+  @media(max-width:820px){.ayar{grid-template-columns:1fr}}
+  .grup{margin-bottom:8px}
+  .grup b{display:block;font-size:12.5px;color:var(--soluk);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+  .cip{display:inline-flex;align-items:center;margin:0 6px 6px 0;padding:4px 10px;border:1px solid var(--cizgi);border-radius:99px;cursor:pointer;user-select:none;font-size:14px;background:#fff}
+  .cip input{display:none}
+  .cip.secili{background:var(--lac2);border-color:var(--lac2);color:#fff}
+  label.alan{display:block;font-size:13px;color:var(--soluk);margin-bottom:10px}
+  label.alan input,label.alan select{display:block;width:100%;margin-top:3px;padding:7px 9px;border:1px solid var(--cizgi);border-radius:8px;font-size:15px;color:var(--yazi);background:#fff}
+  input[type=range]{padding:0!important}
+  .sekmeler{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid var(--cizgi);margin-bottom:14px}
+  .sekmeler button{border:0;background:none;padding:9px 13px;font-size:14.5px;cursor:pointer;color:var(--soluk);border-bottom:3px solid transparent;margin-bottom:-2px}
+  .sekmeler button.aktif{color:var(--lac2);border-bottom-color:var(--altin);font-weight:600}
+  .panel{display:none}.panel.aktif{display:block}
+  .metrikler{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+  .metrik{background:var(--zemin);border-radius:10px;padding:10px 12px}
+  .metrik small{display:block;color:var(--soluk);font-size:12.5px}
+  .metrik strong{font-size:21px;font-variant-numeric:tabular-nums}
+  table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+  th,td{white-space:nowrap;padding:6px 8px;border-bottom:1px solid var(--cizgi);text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--soluk);font-weight:600;font-size:12.5px}
+  .iki{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:820px){.iki{grid-template-columns:1fr}}
+  .formul{font-family:"Cambria Math","Times New Roman",serif;font-size:16px;background:var(--zemin);border-left:3px solid var(--altin);padding:8px 12px;margin:8px 0;border-radius:4px;overflow-x:auto}
+  .not{font-size:13.5px;color:var(--soluk)}
+  .bilgi{background:#eef4fc;border-left:3px solid var(--lac2);padding:10px 12px;border-radius:6px;font-size:14px;margin:10px 0}
+  .uyar{background:#fff6e0;border-left:3px solid var(--altin);padding:10px 12px;border-radius:6px;font-size:14px;margin:10px 0}
+  .dugme{background:var(--lac2);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-size:14.5px;cursor:pointer}
+  .dugme:disabled{opacity:.5;cursor:wait}
+  .satir{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+  .satir label.alan{flex:1;min-width:150px}
+  .radyo label{margin-right:14px;font-size:14.5px;cursor:pointer}
+  .grafik{width:100%;min-height:360px}
+  footer{max-width:1180px;margin:0 auto;padding:6px 16px 30px;font-size:13px;color:var(--soluk)}
+  footer a{color:var(--lac2)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Soyut denklemlerden <span>finansal kararlara</span></h1>
+  <p>Markowitz (1952) ortalama–varyans modeli ve Merton (1972) analitik etkin sınırı ile portföy hesaplayıcı</p>
+  <span id="durum" class="rozet">Veri yükleniyor…</span>
+</header>
+
+<main>
+  <section class="kart ayar">
+    <div>
+      <div id="varliklar"></div>
+      <p class="not">Tüm fiyatlar TL cinsindendir. Altın ve gümüş gram fiyatıdır (ons × USD/TRY ÷ 31,10).</p>
+    </div>
+    <div>
+      <label class="alan">Veri dönemi
+        <select id="donem"><option value="1">Son 1 yıl</option><option value="2">Son 2 yıl</option><option value="3" selected>Son 3 yıl</option><option value="5">Son 5 yıl</option><option value="7">Tümü</option></select></label>
+      <label class="alan">Yatırım tutarı (TL)<input id="tutar" type="number" value="100000" min="1000" step="10000"></label>
+      <label class="alan">Risksiz faiz (yıllık %, ör. mevduat faizi)<input id="rf" type="number" value="0" min="0" max="100" step="0.5"></label>
+      <label class="alan">Tek varlığa en fazla: <b id="wmaxYazi">%35</b><input id="wmax" type="range" min="10" max="100" step="5" value="35"></label>
+    </div>
+  </section>
+
+  <section class="kart">
+    <nav class="sekmeler" id="sekmeler">
+      <button data-p="p1" class="aktif">① Veri ve formüller</button>
+      <button data-p="p2">② Etkin sınır</button>
+      <button data-p="p3">③ Paramı nasıl dağıtırım?</button>
+      <button data-p="p4">④ Geriye dönük test</button>
+      <button data-p="p5">⑤ Elde tutma süresi</button>
+    </nav>
+    <div id="hata" class="uyar" style="display:none"></div>
+
+    <div class="panel aktif" id="p1">
+      <div id="gFiyat" class="grafik"></div>
+      <div class="iki">
+        <div>
+          <div class="formul">μ<sub>i</sub> = (1/T) Σ r<sub>it</sub> &nbsp;&nbsp; σ<sub>i</sub><sup>2</sup> = 1/(T−1) Σ (r<sub>it</sub> − μ<sub>i</sub>)<sup>2</sup></div>
+          <table id="tIstat"></table>
+          <p class="not">Yıllık değerler: μ × 252, σ × √252. Sharpe = (μ − r<sub>f</sub>) / σ.</p>
+        </div>
+        <div>
+          <div class="formul">ρ<sub>ij</sub> = σ<sub>ij</sub> / (σ<sub>i</sub> σ<sub>j</sub>)</div>
+          <div id="gKorelasyon" class="grafik"></div>
+          <p class="not">Korelasyon düştükçe çeşitlendirmenin riski azaltma gücü artar.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="p2">
+      <div class="formul">min ½ wᵀΣw &nbsp; koşullar: wᵀμ = μ<sub>p</sub>, wᵀ1 = 1 &nbsp;⟶&nbsp; L = ½wᵀΣw − λ(wᵀμ − μ<sub>p</sub>) − γ(wᵀ1 − 1)</div>
+      <div class="formul">A = 1ᵀΣ⁻¹μ, B = μᵀΣ⁻¹μ, C = 1ᵀΣ⁻¹1, D = BC − A² &nbsp;⟶&nbsp; σ<sub>p</sub><sup>2</sup> = (Cμ<sub>p</sub><sup>2</sup> − 2Aμ<sub>p</sub> + B) / D</div>
+      <div id="gSinir" class="grafik" style="min-height:520px"></div>
+      <div class="metrikler" id="mSinir"></div>
+      <p class="not">Kesikli çizgi Merton'un açığa satışa izin veren teorik sınırıdır. Mavi çizgi, bireysel yatırımcının ulaşabileceği açığa satışsız sınırdır. İkisi arasındaki alan yamuk kuralıyla hesaplanan integraldir (seminerde anlatılan etkinlik kaybı fikrinden esinlenen basit bir ölçü).</p>
+    </div>
+
+    <div class="panel" id="p3">
+      <div class="radyo" id="hedefSecim">
+        <label><input type="radio" name="hedef" value="sharpe" checked> Maks Sharpe (risk başına en çok getiri)</label>
+        <label><input type="radio" name="hedef" value="gmv"> En düşük risk</label>
+        <label><input type="radio" name="hedef" value="hedef"> Hedef getiri seç</label>
+      </div>
+      <label class="alan" id="hedefKutu" style="display:none;max-width:420px">Hedef yıllık getiri: <b id="hedefYazi"></b><input id="hedefGetiri" type="range" step="0.001"></label>
+      <div class="metrikler" id="mDagilim"></div>
+      <div class="iki">
+        <table id="tDagilim"></table>
+        <div id="gPasta" class="grafik"></div>
+      </div>
+      <div id="dagilimNot"></div>
+    </div>
+
+    <div class="panel" id="p4">
+      <p>Model her seferinde <b>sadece o güne kadarki veriyi</b> görerek ağırlıkları seçer, sonraki <i>tutma süresi</i> boyunca tutar ve sonra yeniden hesaplar. Böylece formüllerin hiç görmediği veride nasıl çalıştığı ölçülür.</p>
+      <div class="satir">
+        <label class="alan">Tahmin penceresi (gün)<input id="pencere" type="number" value="252" min="60" max="1000" step="21"></label>
+        <label class="alan">Elde tutma süresi (gün)<input id="tutma" type="number" value="40" min="5" max="500" step="5"></label>
+        <label class="alan">İşlem maliyeti (%)<input id="komisyon" type="number" value="0.2" min="0" max="2" step="0.05"></label>
+        <button class="dugme" id="btTest">Testi çalıştır</button>
+      </div>
+      <div id="gTest" class="grafik"></div>
+      <table id="tTest"></table>
+      <h3>Formül tahmini tuttu mu?</h3>
+      <div class="iki"><div id="gTahminRisk" class="grafik"></div><div id="gTahminGetiri" class="grafik"></div></div>
+      <p class="not">Her nokta bir tutma dönemidir (Maks Sharpe stratejisi). Noktalar çapraz çizgiye ne kadar yakınsa tahmin o kadar iyi demektir. Genelde risk tahmini, getiri tahmininden çok daha iyi tutar. Markowitz modelinin bilinen zaafı budur.</p>
+    </div>
+
+    <div class="panel" id="p5">
+      <p>Seminerde sorulan soru: <b>ne kadar süre tutmalı?</b> Aynı stratejiyi farklı elde tutma süreleriyle dener. Sonuç seçilen döneme ve varlıklara bağlıdır; tek bir “doğru” sayı yoktur.</p>
+      <div class="satir">
+        <label class="alan">Strateji<select id="s5"><option value="gmv">En düşük risk</option><option value="sharpe">Maks Sharpe</option></select></label>
+        <label class="alan">Denenecek süreler (gün, virgülle)<input id="sureler" value="5, 20, 40, 60, 120, 142, 180"></label>
+        <button class="dugme" id="btSure">Analizi çalıştır</button>
+      </div>
+      <div id="gSure" class="grafik"></div>
+      <table id="tSure"></table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p><b>Bu bir hesaplama ve öğrenme aracıdır, yatırım tavsiyesi değildir.</b> Geçmiş getiriler geleceği garanti etmez; μ ve σ geçmiş verinin istatistikleridir.</p>
+  <p>Pamukkale Üniversitesi Matematik Bölümü'nün düzenlediği, Prof. Dr. Umut Uyar'ın sunduğu “Soyut Denklemlerden Finansal Kararlara: Matematik Ne İşe Yarar?” seminerinden (7 Aralık 2026) esinlenilmiştir.</p>
+  <p>Kaynaklar: Markowitz, H. (1952). Portfolio selection. <i>Journal of Finance</i>, 7(1), 77–91 · Merton, R. C. (1972). An analytic derivation of the efficient portfolio frontier. <i>JFQA</i>, 7(4), 1851–1872 · Aygören, H., Uyar, U. ve Kelten, G. S. (2022). <i>Borsa İstanbul Review</i>, 22(5), 925–938.</p>
+  <p>Geliştiren: <a href="https://www.kamilsarikaya.com" target="_blank" rel="noopener">Kamil Sarıkaya</a> · Veri: <span id="kaynakYazi">–</span></p>
+</footer>
+
+<script>
+(() => {
+  "use strict";
+  const P = window.Portfoy;
+  const $ = (id) => document.getElementById(id);
+  const yuzde = (x, d = 1) => isFinite(x) ? (x * 100).toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d }) + "%" : "–";
+  const sayi = (x, d = 2) => isFinite(x) ? x.toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d }) : "–";
+  const tl = (x) => isFinite(x) ? Math.round(x).toLocaleString("tr-TR") + " ₺" : "–";
+  const RENK = ["#1f4e8c", "#e3a21a", "#1d8a4e", "#c0392b", "#7b4fa0", "#16a3b8", "#8c6d1f", "#d35400", "#2c3e50", "#7f8c8d"];
+  const CFG = { responsive: true, displaylogo: false, modeBarButtonsToRemove: ["lasso2d", "select2d"] };
+  const LAY = (ek = {}) => ({ margin: { l: 55, r: 15, t: 35, b: 45 }, font: { family: "system-ui, sans-serif", size: 12 },
+    paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", legend: { orientation: "h", y: -0.18 }, ...ek });
+  const VARSAYILAN = ["Gram Altın", "Gram Gümüş", "USD/TRY", "BIST 100", "THYAO", "ASELS", "BIMAS", "TUPRS"];
+
+  let VERI = null, D = null; // D: mevcut seçim için hesaplananlar
+
+  function yukseklikBildir() {
+    try { parent.postMessage({ portfoyYukseklik: document.documentElement.scrollHeight }, "*"); } catch (e) {}
+  }
+  new ResizeObserver(yukseklikBildir).observe(document.body);
+
+  // ------------------------------------------------------------ veri
+  fetch("fiyatlar.json?v=" + Date.now()).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then((v) => { VERI = v; kur(); })
+    .catch((e) => { $("durum").textContent = "Veri dosyası okunamadı (" + e.message + ")"; $("durum").className = "rozet uyari"; });
+
+  function kur() {
+    const d = $("durum");
+    if (VERI.demo) { d.textContent = "⚠ DEMO VERİSİ: sayılar sentetiktir, gerçek piyasayı yansıtmaz"; d.className = "rozet uyari"; }
+    else d.textContent = "Son güncelleme: " + VERI.guncelleme + " · " + VERI.tarihler.at(-1) + " kapanışı";
+    $("kaynakYazi").textContent = VERI.kaynak;
+    const gruplar = {};
+    for (const [ad, g] of Object.entries(VERI.gruplar)) (gruplar[g] ||= []).push(ad);
+    $("varliklar").innerHTML = Object.entries(gruplar).map(([g, adlar]) => `<div class="grup"><b>${g}</b>${
+      adlar.map((a) => `<label class="cip${VARSAYILAN.includes(a) ? " secili" : ""}"><input type="checkbox" value="${a}"${VARSAYILAN.includes(a) ? " checked" : ""}>${a}</label>`).join("")}</div>`).join("");
+    document.querySelectorAll(".cip input").forEach((c) => c.addEventListener("change", () => { c.parentElement.classList.toggle("secili", c.checked); hesapla(); }));
+    ["donem", "tutar", "rf", "wmax"].forEach((id) => $(id).addEventListener(id === "wmax" ? "input" : "change", hesapla));
+    document.querySelectorAll("input[name=hedef]").forEach((r) => r.addEventListener("change", dagilim));
+    $("hedefGetiri").addEventListener("input", dagilim);
+    $("btTest").addEventListener("click", test);
+    $("btSure").addEventListener("click", sureAnalizi);
+    hesapla();
+  }
+
+  document.querySelectorAll("#sekmeler button").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll("#sekmeler button, .panel").forEach((x) => x.classList.remove("aktif"));
+    b.classList.add("aktif"); $(b.dataset.p).classList.add("aktif");
+    window.dispatchEvent(new Event("resize")); yukseklikBildir();
+  }));
+
+  function hata(msg) { $("hata").style.display = msg ? "block" : "none"; $("hata").innerHTML = msg || ""; }
+
+  // ------------------------------------------------------------ ana hesap
+  function hesapla() {
+    const secim = [...document.querySelectorAll(".cip input:checked")].map((c) => c.value);
+    const wmax = +$("wmax").value / 100;
+    $("wmaxYazi").textContent = "%" + $("wmax").value;
+    if (secim.length < 2) return hata("En az 2 varlık seç.");
+    if (wmax * secim.length < 1 - 1e-9) return hata(`${secim.length} varlık × %${$("wmax").value} tavan, %100'e ulaşmıyor. Tavanı yükselt ya da varlık ekle.`);
+    // tarih aralığı ve ortak (eksiksiz) günler
+    const yil = +$("donem").value, son = new Date(VERI.tarihler.at(-1));
+    const sinir = new Date(son); sinir.setFullYear(son.getFullYear() - yil);
+    const tarih = [], fiyat = [];
+    VERI.tarihler.forEach((t, k) => {
+      if (yil < 7 && new Date(t) < sinir) return;
+      const satir = secim.map((a) => VERI.seriler[a][k]);
+      if (satir.every((x) => x != null && x > 0)) { tarih.push(t); fiyat.push(satir); }
+    });
+    if (fiyat.length < 80) return hata("Seçilen varlıkların ortak verisi bu dönemde 80 günden az. Dönemi genişlet.");
+    hata("");
+    const R = P.getiriler(fiyat), s = P.istatistikler(R);
+    const rf = +$("rf").value / 100;
+    D = { secim, tarih, fiyat, R, rtarih: tarih.slice(1), ...s, rf, wmax, m: P.merton(s.mu, s.cov) };
+    D.gmv = P.minRisk(D.mu, D.cov, wmax);
+    D.sh = P.maksSharpe(D.mu, D.cov, rf, wmax);
+    D.sinir = P.etkinSinir(D.mu, D.cov, wmax, 60);
+    veriPaneli(); sinirPaneli(); hedefKaydiriciKur(); dagilim();
+    ["gTest", "tTest", "gTahminRisk", "gTahminGetiri", "gSure", "tSure"].forEach((id) => { Plotly.purge($(id)); $(id).innerHTML = ""; });
+    yukseklikBildir();
+  }
+
+  function veriPaneli() {
+    const izler = D.secim.map((a, i) => ({ x: D.tarih, y: D.fiyat.map((r) => r[i] / D.fiyat[0][i] * 100), name: a, type: "scatter", mode: "lines",
+      line: { width: 1.6, color: RENK[i % RENK.length] } }));
+    Plotly.react("gFiyat", izler, LAY({ title: { text: "Fiyatlar (başlangıç = 100)" }, yaxis: { title: { text: "Endeks" } } }), CFG);
+    $("tIstat").innerHTML = "<tr><th>Varlık</th><th>Beklenen getiri μ</th><th>Risk σ</th><th>Sharpe</th></tr>" +
+      D.secim.map((a, i) => `<tr><td>${a}</td><td>${yuzde(D.mu[i])}</td><td>${yuzde(D.sd[i])}</td><td>${sayi((D.mu[i] - D.rf) / D.sd[i])}</td></tr>`).join("");
+    Plotly.react("gKorelasyon", [{ z: D.rho, x: D.secim, y: D.secim, type: "heatmap", zmin: -1, zmax: 1, colorscale: "RdBu", reversescale: true,
+      text: D.rho.map((r) => r.map((v) => v.toFixed(2))), texttemplate: "%{text}", hovertemplate: "%{y} – %{x}: %{z:.2f}<extra></extra>" }],
+      LAY({ margin: { l: 90, r: 10, t: 10, b: 80 }, yaxis: { autorange: "reversed" } }), CFG);
+  }
+
+  function sinirPaneli() {
+    const { mu, cov, m, sinir, gmv, sh } = D;
+    const rs = P.rastgele(mu, cov, 2500);
+    const lo = Math.min(...mu, m.A / m.C) - 0.05, hi = Math.max(...mu) + 0.1, ms = [];
+    for (let k = 0; k <= 200; k++) ms.push(lo + (hi - lo) * k / 200);
+    const xmax = Math.max(...D.sd, ...rs.xs) * 1.15;
+    Plotly.react("gSinir", [
+      { x: rs.xs, y: rs.ys, mode: "markers", type: "scattergl", name: "Rastgele portföyler", marker: { size: 3, color: "#c9d1dd" }, hoverinfo: "skip" },
+      { x: ms.map((q) => Math.sqrt(Math.max(m.varyans(q), 0))), y: ms, mode: "lines", name: "Merton (teorik, açığa satışlı)", line: { dash: "dash", color: "#7f8c8d" } },
+      { x: sinir.map((p) => p.sd), y: sinir.map((p) => p.mu), mode: "lines", name: "Etkin sınır (açığa satışsız)", line: { width: 3.5, color: "#1f4e8c" } },
+      { x: D.sd, y: mu, text: D.secim, mode: "markers+text", textposition: "top center", name: "Tek varlıklar", marker: { size: 9, color: "#e3a21a" } },
+      { x: [gmv.sd], y: [gmv.mu], mode: "markers", name: "En düşük risk", marker: { size: 16, symbol: "star", color: "#1d8a4e" } },
+      { x: [sh.sd], y: [sh.mu], mode: "markers", name: "Maks Sharpe", marker: { size: 16, symbol: "star", color: "#c0392b" } },
+    ], LAY({ xaxis: { title: { text: "Risk σ (yıllık)" }, tickformat: ".0%", range: [0, xmax] }, yaxis: { title: { text: "Beklenen getiri μ (yıllık)" }, tickformat: ".0%" } }), CFG);
+    const alan = P.sinirAlani(sinir, m);
+    $("mSinir").innerHTML = [["Merton en düşük risk (1/√C)", yuzde(Math.sqrt(1 / m.C), 2)], ["Açığa satışsız en düşük risk", yuzde(gmv.sd, 2)],
+      ["Sınırlar arası alan ∫", sayi(alan, 4)], ["A · B · C", `${sayi(m.A, 2)} · ${sayi(m.B, 2)} · ${sayi(m.C, 1)}`]]
+      .map(([k, v]) => `<div class="metrik"><small>${k}</small><strong>${v}</strong></div>`).join("");
+  }
+
+  function hedefKaydiriciKur() {
+    const k = $("hedefGetiri"), lo = D.gmv.mu, hi = P.maksGetiri(D.mu, D.wmax);
+    k.min = lo; k.max = hi; k.value = (lo + hi) / 2;
+  }
+
+  function dagilim() {
+    if (!D) return;
+    const tur = document.querySelector("input[name=hedef]:checked").value;
+    $("hedefKutu").style.display = tur === "hedef" ? "block" : "none";
+    let p = tur === "gmv" ? D.gmv : tur === "sharpe" ? D.sh : null;
+    if (!p) { const h = +$("hedefGetiri").value; $("hedefYazi").textContent = yuzde(h); p = P.hedefGetiri(D.mu, D.cov, D.wmax, h); }
+    const tutar = +$("tutar").value || 0, son = D.fiyat.at(-1);
+    const satir = D.secim.map((a, i) => ({ a, w: p.w[i], tl: p.w[i] * tutar, f: son[i] })).filter((x) => x.w > 0.005).sort((x, y) => y.w - x.w);
+    const sharpe = (p.mu - D.rf) / p.sd;
+    $("mDagilim").innerHTML = [["Varlık sayısı", satir.length], ["Beklenen yıllık getiri", yuzde(p.mu)], ["Yıllık risk σ", yuzde(p.sd)], ["Sharpe", sayi(sharpe)]]
+      .map(([k, v]) => `<div class="metrik"><small>${k}</small><strong>${v}</strong></div>`).join("");
+    $("tDagilim").innerHTML = "<tr><th>Varlık</th><th>Ağırlık</th><th>Tutar</th><th>Son fiyat (TL)</th><th>Adet (yaklaşık)</th></tr>" +
+      satir.map((x) => `<tr><td>${x.a}</td><td>${yuzde(x.w)}</td><td>${tl(x.tl)}</td><td>${sayi(x.f)}</td><td>${sayi(x.tl / x.f)}</td></tr>`).join("");
+    Plotly.react("gPasta", [{ type: "pie", labels: satir.map((x) => x.a), values: satir.map((x) => x.tl), hole: 0.45, sort: false,
+      marker: { colors: satir.map((x) => RENK[D.secim.indexOf(x.a) % RENK.length]) }, textinfo: "label+percent" }],
+      LAY({ showlegend: false, margin: { l: 10, r: 10, t: 10, b: 10 } }), CFG);
+    const ortRisk = D.sd.reduce((s, x, i) => s + x * p.w[i], 0), z = 1.645;
+    let html = `<div class="bilgi"><b>1 yıllık kaba aralık</b> (normal dağılım varsayımıyla, %90 olasılık): ${tl(tutar * (1 + p.mu - z * p.sd))} ile ${tl(tutar * (1 + p.mu + z * p.sd))} arası.
+      Tek tek varlıkların ağırlıklı ortalama riski ${yuzde(ortRisk)} iken portföyün riski ${yuzde(p.sd)}. Çeşitlendirme riski <b>%${Math.round((1 - p.sd / ortRisk) * 100)}</b> azalttı.</div>
+      <div class="uyar">Riskin azalması matematiksel bir sonuçtur (korelasyon 1'den küçük olduğu sürece). Kâr ise garanti değildir: μ geçmişin ortalamasıdır. Bunun ne kadar tuttuğunu ④ sekmesinde görebilirsin.</div>`;
+    if (Math.max(...D.mu.map((m) => m - D.rf)) <= 0) html = `<div class="uyar">Bu dönemde hiçbir varlık risksiz faizi geçememiş; mevduat daha iyi sonuç vermiş.</div>` + html;
+    $("dagilimNot").innerHTML = html;
+    yukseklikBildir();
+  }
+
+  // ------------------------------------------------------------ testler
+  const bekle = () => new Promise((r) => setTimeout(r, 30));
+
+  async function test() {
+    const b = $("btTest"), pencere = +$("pencere").value, tutma = +$("tutma").value, kom = +$("komisyon").value / 100;
+    if (D.R.length <= pencere + tutma) return hata("Bu ayarlarla test için yeterli veri yok. Dönemi genişlet ya da pencereyi kısalt.");
+    hata(""); b.disabled = true; b.textContent = "Hesaplanıyor…"; await bekle();
+    const strat = [["sharpe", "Maks Sharpe"], ["gmv", "En düşük risk"], ["esit", "Eşit ağırlık"]], sonuc = {};
+    for (const [k] of strat) { sonuc[k] = P.geriyeDonukTest(D.R, D.rtarih, { pencere, tutma, strateji: k, rf: D.rf, wmax: D.wmax, komisyon: kom }); await bekle(); }
+    const tutar = +$("tutar").value || 1, izler = strat.map(([k, ad], i) => ({ x: sonuc[k].tarihler, y: sonuc[k].deger.map((v) => v * tutar), name: ad, mode: "lines", line: { color: RENK[i] } }));
+    const perf = strat.map(([k, ad]) => [ad, P.performans(sonuc[k].deger, D.rf)]);
+    const bi = D.secim.indexOf("BIST 100");
+    if (bi >= 0) {
+      const t0 = D.tarih.indexOf(sonuc.esit.tarihler[0]), seri = D.fiyat.slice(t0).map((r) => r[bi] / D.fiyat[t0][bi]);
+      izler.push({ x: D.tarih.slice(t0), y: seri.map((v) => v * tutar), name: "BIST 100 (al-tut)", mode: "lines", line: { color: "#7f8c8d", dash: "dot" } });
+      perf.push(["BIST 100 (al-tut)", P.performans(seri, D.rf)]);
+    }
+    Plotly.react("gTest", izler, LAY({ title: { text: "Portföy değeri (TL)" }, yaxis: { tickformat: ",.0f" } }), CFG);
+    $("tTest").innerHTML = "<tr><th>Strateji</th><th>Toplam getiri</th><th>Yıllık getiri</th><th>Yıllık risk</th><th>Sharpe</th><th>Maks. düşüş</th></tr>" +
+      perf.map(([ad, p]) => `<tr><td>${ad}</td><td>${yuzde(p.toplam)}</td><td>${yuzde(p.cagr)}</td><td>${yuzde(p.risk)}</td><td>${sayi(p.sharpe)}</td><td>${yuzde(p.dusus)}</td></tr>`).join("");
+    const k = sonuc.sharpe.kayit.filter((x) => isFinite(x.gercekRisk));
+    [["gTahminRisk", "Risk", "tahminRisk", "gercekRisk"], ["gTahminGetiri", "Getiri", "tahminGetiri", "gercekGetiri"]].forEach(([id, ad, a, g]) => {
+      const x = k.map((r) => r[a]), y = k.map((r) => r[g]), lim = [Math.min(...x, ...y), Math.max(...x, ...y)];
+      Plotly.react(id, [{ x, y, mode: "markers", text: k.map((r) => r.baslangic), marker: { size: 8, color: "#1f4e8c" }, hovertemplate: "%{text}<br>tahmin %{x:.1%}<br>gerçek %{y:.1%}<extra></extra>" },
+        { x: lim, y: lim, mode: "lines", line: { dash: "dot", color: "#7f8c8d" }, hoverinfo: "skip" }],
+        LAY({ showlegend: false, title: { text: `${ad}: tahmin vs gerçekleşen (korelasyon ${sayi(korelasyon(x, y))})` }, xaxis: { title: { text: "Tahmin" }, tickformat: ".0%" }, yaxis: { title: { text: "Gerçekleşen" }, tickformat: ".0%" } }), CFG);
+    });
+    b.disabled = false; b.textContent = "Testi çalıştır"; yukseklikBildir();
+  }
+
+  function korelasyon(x, y) {
+    const n = x.length, mx = x.reduce((a, b) => a + b) / n, my = y.reduce((a, b) => a + b) / n;
+    let sxy = 0, sx = 0, sy = 0;
+    for (let i = 0; i < n; i++) { sxy += (x[i] - mx) * (y[i] - my); sx += (x[i] - mx) ** 2; sy += (y[i] - my) ** 2; }
+    return sxy / Math.sqrt(sx * sy);
+  }
+
+  async function sureAnalizi() {
+    const b = $("btSure"), strateji = $("s5").value;
+    const sureler = [...new Set($("sureler").value.split(/[,; ]+/).map(Number).filter((x) => x >= 5 && x <= 500))].sort((a, b) => a - b);
+    const pencere = Math.min(252, Math.floor(D.R.length / 2));
+    b.disabled = true; const satir = [];
+    for (const h of sureler) {
+      if (D.R.length <= pencere + h) continue;
+      b.textContent = `${h} gün deneniyor…`; await bekle();
+      const s = P.geriyeDonukTest(D.R, D.rtarih, { pencere, tutma: h, strateji, rf: D.rf, wmax: D.wmax, komisyon: 0.002 });
+      satir.push([h, P.performans(s.deger, D.rf)]);
+    }
+    b.disabled = false; b.textContent = "Analizi çalıştır";
+    if (!satir.length) return hata("Bu süreler için yeterli veri yok.");
+    const en = satir.reduce((a, b) => (b[1].sharpe > a[1].sharpe ? b : a));
+    Plotly.react("gSure", [{ x: satir.map((r) => r[0] + " gün"), y: satir.map((r) => r[1].sharpe), type: "bar", text: satir.map((r) => sayi(r[1].sharpe)), textposition: "outside",
+      marker: { color: satir.map((r) => (r === en ? "#e3a21a" : "#1f4e8c")) } }], LAY({ title: { text: "Elde tutma süresine göre Sharpe oranı" }, showlegend: false }), CFG);
+    $("tSure").innerHTML = "<tr><th>Tutma</th><th>Toplam getiri</th><th>Yıllık getiri</th><th>Yıllık risk</th><th>Sharpe</th><th>Maks. düşüş</th></tr>" +
+      satir.map(([h, p]) => `<tr><td>${h} gün</td><td>${yuzde(p.toplam)}</td><td>${yuzde(p.cagr)}</td><td>${yuzde(p.risk)}</td><td>${sayi(p.sharpe)}</td><td>${yuzde(p.dusus)}</td></tr>`).join("") +
+      `<tr><td colspan="6" style="text-align:left">Bu veride en iyi Sharpe: <b>${en[0]} gün</b>. Farklı dönemlerde tekrar deneyip sonucun tutarlı olup olmadığına bak. (Tahmin penceresi: ${pencere} gün, işlem maliyeti %0,2)</td></tr>`;
+    yukseklikBildir();
+  }
+})();
+</script>
+</body>
+</html>
